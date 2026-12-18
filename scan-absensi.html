@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Scan Absensi JCC</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Arial,sans-serif;background:#F3F8FB;color:#0F2744}
+header{padding:18px 16px;background:linear-gradient(135deg,#0F2744,#0B7C9F);color:#fff}header h1{margin:0;font-size:20px}header p{margin:4px 0 0;font-size:13px;opacity:.85}
+main{padding:16px;max-width:520px;margin:0 auto}label{display:block;margin:12px 0 4px;font-size:13px;font-weight:600}
+input,select{width:100%;padding:12px;font-size:16px;border:1px solid #9aa3b5;border-radius:10px;background:#fff}
+button{width:100%;padding:14px;margin-top:14px;font-size:16px;font-weight:700;border:0;border-radius:12px;background:#0F2744;color:#fff}
+button.o{background:#F0481C}button.g{background:#fff;color:#0F2744;border:1px solid #0F2744}
+#cam{display:none;width:100%;border-radius:14px;margin-top:14px;background:#000;aspect-ratio:1/1;object-fit:cover}
+#hasil{margin-top:14px;padding:14px;border-radius:12px;font-weight:700;display:none}
+.ok{background:#E8F7EE;color:#10875A}.sudah{background:#FFF4DB;color:#9A6A00}.gagal{background:#FDE8E8;color:#B3261E}
+#cnt{margin-top:14px;font-size:15px;font-weight:700}ol{padding-left:20px;font-size:14px}.sm{font-size:12px;color:#5A6B7B}
+</style>
+</head>
+<body>
+<header><h1>📷 Scan Absensi JCC</h1><p>Khusus Admin dan petugas absensi</p></header>
+<main>
+<section id="login">
+  <label>Password Admin (Firebase)</label>
+  <input id="pw" type="password" autocomplete="current-password" placeholder="Password">
+  <button onclick="masuk()">Masuk</button>
+  <p id="pesan" class="sm"></p>
+</section>
+<section id="scan" style="display:none">
+  <label>Tanggal ibadah</label><input id="tgl" type="date">
+  <label>Ibadah</label>
+  <select id="ibd"><option>Ibadah Sabtu 11:00</option><option>Ibadah Minggu 10:00</option><option>Ibadah Sekolah Minggu 10:00</option><option>Ibadah Online 16:00</option></select>
+  <button class="o" id="mulai" onclick="mulai()">Mulai Scan</button>
+  <video id="cam" playsinline muted></video>
+  <div id="hasil"></div>
+  <div id="cnt"></div>
+  <ol id="daftar"></ol>
+  <button class="g" onclick="berhenti()">Hentikan Kamera</button>
+  <p class="sm">Arahkan kamera ke QR di menu Profil jemaat. Pastikan tanggal dan ibadah di atas sudah benar sebelum memindai.</p>
+</section>
+</main>
+<script>
+/*LOGIC*/
+var DBU="https://jcc-church-da557-default-rtdb.asia-southeast1.firebasedatabase.app/",KEY="AIzaSyBY-esBic4R959yCMfHIH2sTJMutRJlUkE",MAIL="gerejajesuschristcommunity@gmail.com";
+var token="",pass="",tokenAt=0;
+function parseKode(t){var m=/^JCC1\|([A-Za-z0-9_-]{6,40})\|([^|]{0,60})$/.exec(String(t||"").trim());return m?{id:m[1],nama:(m[2]||"Jemaat").trim()||"Jemaat"}:null}
+function login(){return fetch("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key="+KEY,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:MAIL,password:pass,returnSecureToken:true})}).then(function(r){if(!r.ok)throw new Error("Password salah.");return r.json()}).then(function(u){token=u.idToken;tokenAt=Date.now()})}
+function pastikanToken(){return Date.now()-tokenAt>45*60000?login():Promise.resolve()}
+function catat(tgl,ibadah,k){
+  return pastikanToken().then(function(){var u=DBU+"hadir/"+tgl+"/"+k.id+".json?auth="+token;
+    return fetch(u).then(function(r){if(!r.ok)throw new Error("Ditolak database.");return r.json()}).then(function(d){
+      if(d&&d.datang)return{status:"sudah",nama:d.nama||k.nama};
+      var req=d?fetch(u,{method:"PATCH",body:JSON.stringify({datang:true})}):fetch(u,{method:"PUT",body:JSON.stringify({nama:k.nama,tel:"",ibadah:ibadah,datang:true,tanpaDaftar:true})});
+      return req.then(function(r){if(!r.ok)throw new Error("Gagal menyimpan.");return{status:"ok",nama:(d&&d.nama)||k.nama,daftar:!!d}})})})}
+/*END*/
+var $=function(i){return document.getElementById(i)},stream=null,timer=null,detektor=null,jsqr=null,terakhir="",tAkhir=0,hadir=0;
+function masuk(){pass=$("pw").value;$("pesan").textContent="Memeriksa…";login().then(function(){$("login").style.display="none";$("scan").style.display="block";
+  var d=new Date();$("tgl").value=d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);var h=d.getDay();$("ibd").selectedIndex=h===6?0:1}).catch(function(e){$("pesan").textContent=e.message==="Failed to fetch"?"Tidak ada koneksi internet.":e.message})}
+function tampil(c,t){var h=$("hasil");h.className=c;h.style.display="block";h.textContent=t}
+function onKode(txt){var k=parseKode(txt);if(!k){if(txt!==terakhir){terakhir=txt;tampil("gagal","QR ini bukan QR absensi JCC.")}return}
+  var now=Date.now();if(k.id===terakhir&&now-tAkhir<5000)return;terakhir=k.id;tAkhir=now;
+  var tgl=$("tgl").value,ibd=$("ibd").value;if(!tgl){tampil("gagal","Isi tanggal ibadah dulu.");return}
+  catat(tgl,ibd,k).then(function(r){if(navigator.vibrate)navigator.vibrate(r.status==="ok"?120:[80,60,80]);
+    if(r.status==="ok"){hadir++;tampil("ok","✔ "+r.nama+" — hadir tercatat");var li=document.createElement("li");li.textContent=r.nama+(r.daftar?"":" (belum daftar)");$("daftar").insertBefore(li,$("daftar").firstChild)}
+    else tampil("sudah","ℹ "+r.nama+" sudah tercatat hadir");$("cnt").textContent="Tercatat di sesi ini: "+hadir+" orang"}).catch(function(e){tampil("gagal",e.message==="Failed to fetch"?"Tidak ada koneksi internet.":e.message)})}
+function muatJsqr(){return new Promise(function(ok,no){if(window.jsQR)return ok();var s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js";s.onload=ok;s.onerror=function(){no(new Error("Pemindai tidak bisa dimuat. Periksa internet."))};document.head.appendChild(s)})}
+function mulai(){var v=$("cam");navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"},audio:false}).then(function(s){stream=s;v.srcObject=s;v.style.display="block";return v.play()}).then(function(){
+  if("BarcodeDetector" in window){try{detektor=new BarcodeDetector({formats:["qr_code"]})}catch(e){detektor=null}}
+  var ready=detektor?Promise.resolve():muatJsqr();return ready}).then(function(){clearInterval(timer);var cv=document.createElement("canvas"),cx=cv.getContext("2d",{willReadFrequently:true});
+  timer=setInterval(function(){if(!v.videoWidth)return;
+    if(detektor){detektor.detect(v).then(function(a){if(a.length)onKode(a[0].rawValue)}).catch(function(){})}
+    else{cv.width=v.videoWidth;cv.height=v.videoHeight;cx.drawImage(v,0,0);var d=cx.getImageData(0,0,cv.width,cv.height),q=window.jsQR(d.data,cv.width,cv.height);if(q)onKode(q.data)}},250);
+  tampil("sudah","Kamera aktif. Arahkan ke QR jemaat.")}).catch(function(e){tampil("gagal",e&&e.name==="NotAllowedError"?"Izin kamera ditolak. Izinkan kamera untuk situs ini di pengaturan browser.":(e.message||"Kamera tidak bisa dibuka."))})}
+function berhenti(){clearInterval(timer);if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}$("cam").style.display="none";tampil("sudah","Kamera dihentikan.")}
+</script>
+</body>
+</html>
