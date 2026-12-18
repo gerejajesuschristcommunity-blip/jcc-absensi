@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI JCC - Tanya Seputar Gereja</title>
+<style>
+body{margin:0;font-family:Arial,sans-serif;background:#f0f2f5;display:flex;flex-direction:column;height:100vh}
+.header{background:#1a73e8;color:white;padding:15px;text-align:center}
+.header h2{margin:0;font-size:18px}
+.header p{margin:2px 0 0;font-size:12px;opacity:0.9}
+.messages{flex:1;padding:12px;overflow-y:auto}
+.msg-ai{background:white;padding:10px 12px;border-radius:12px;margin-bottom:10px;max-width:85%;line-height:1.5;font-size:14px;box-shadow:0 1px 3px rgba(0,0,0,0.1)}
+.msg-user{background:#dcf8c6;padding:10px 12px;border-radius:12px;margin-bottom:10px;margin-left:auto
+          ;max-width:85%;text-align:right;font-size:14px}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.quick button{padding:7px 12px;border:1px solid #1a73e8;color:#1a73e8;background:white;border-radius:20px;font-size:12px}
+.input-area{display:flex;background:white;padding:10px;border-top:1px solid #ddd}
+.input-area input{flex:1;padding:11px;border:1px solid #ddd;border-radius:20px;outline:none}
+.input-area button{background:#1a73e8;color:white;border:none;padding:10px 18px;border-radius:20px;margin-left:8px}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h2>AI JCC 🙏</h2>
+  <p>Tanya Seputar Gereja Jesus Christ Community</p>
+</div>
+
+<div class="messages" id="box">
+  <div class="msg-ai">Shalom! Selamat datang di Gereja Jesus Christ Community. Saya AI JCC. Silahkan tanya seputar gereja, jadwal ibadah, alamat, atau absensi ya.</div>
+  <div class="quick">
+    <button onclick="ask('Jam ibadah kapan?')">Jam Ibadah</button>
+    <button onclick="ask('Alamat gereja dimana?')">Alamat</button>
+    <button onclick="ask('Cara absensi?')">Absensi</button>
+    <button onclick="ask('Ibadah Sabat jam berapa?')">Ibadah Sabat</button>
+  </div>
+</div>
+
+<div class="input-area">
+  <input id="input" placeholder="Tulis pertanyaan..." onkeypress="if(event.key==='Enter') send()">
+  <button onclick="send()">Kirim</button>
+</div>
+
+<script>
+function ask(q){ document.getElementById('input').value=q; send(); }
+function send(){
+  var input=document.getElementById('input');
+  var msg=input.value.trim(); if(!msg) return;
+  var box=document.getElementById('box');
+  box.innerHTML+='<div class="msg-user">'+msg+'</div>';
+  input.value='';
+  var t=msg.toLowerCase();
+  var jawab="";
+  if(t.includes('sabat')||t.includes('sabtu')) jawab="Ibadah Sabat setiap hari Sabtu jam 11:00 WIB. Bisa Onsite dan Live Streaming.";
+  else if(t.includes('raya')) jawab="Ibadah Raya Minggu setiap hari Minggu jam 10:00 WIB.";
+  else if(t.includes('online')||t.includes('16')||t.includes('sore')) jawab="Ibadah Online setiap hari Minggu jam 16:00 WIB.";
+  else if(t.includes('jam')||t.includes('jadwal')||t.includes('ibadah')) jawab="Jadwal Ibadah JCC:<br>• Sabtu - Ibadah Sabat jam 11:00 WIB (Onsite & Live Streaming)<br>• Minggu - Ibadah Raya jam 10:00 WIB<br>• Minggu - Ibadah Online jam 16:00 WIB";
+  else if(t.includes('alamat')||t.includes('dimana')||t.includes('lokasi')||t.includes('tempat')) jawab="Alamat Gereja Jesus Christ Community:<br>Komplek Ruko Ketapang Business Centre, Jln. K.H. Zainul Arifin Blok A No. 23-25";
+  else if(t.includes('absensi')||t.includes('scan')||t.includes('hadir')) jawab="Untuk absensi, silahkan buka halaman Scan Absensi yang dibagikan Admin, atau scan QR Code yang ada di gereja saat ibadah.";
+  else if(t.includes('shalom')||t.includes('halo')||t.includes('hai')) jawab="Shalom! Tuhan Yesus memberkati. Ada yang bisa saya bantu seputar gereja?";
+  else if(t.includes('tuhan')||t.includes('yesus')||t.includes('doa')) jawab="Tuhan Yesus mengasihi Anda. Untuk doa dan konseling, silahkan hubungi Admin Gereja ya. Saya di sini hanya membantu info seputar gereja JCC.";
+  else jawab="Maaf, saya hanya bisa jawab seputar Gereja JCC saja ya. Silahkan tanya tentang Jam Ibadah, Alamat Gereja, atau Absensi.";
+  setTimeout(function(){ box.innerHTML+='<div class="msg-ai">'+jawab+'</div>'; box.scrollTop=box.scrollHeight; },300);
+  box.scrollTop=box.scrollHeight;
+}
+</script>
+</body>
+</html>
